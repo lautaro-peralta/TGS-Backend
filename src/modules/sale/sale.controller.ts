@@ -154,11 +154,11 @@ export class SaleController {
     try {
       const knex = em.getKnex();
 
-      // Use Knex to build the query for MySQL
+      // Group in the database instead of loading every sale
       const salesSummary = await knex
         .select(knex.raw('DATE(sale_date) as date'))
         .sum('sale_amount as total')
-        .from('sale')
+        .from('sales')
         .groupBy(knex.raw('DATE(sale_date)'))
         .orderBy('date', 'asc');
 
