@@ -1,206 +1,72 @@
-# TGS Backend - The Garrison System
+# TGS Backend
 
-Este repositorio contiene el backend del sistema **The Garrison System**, desarrollado en **Node.js** con **TypeScript** y utilizando **MikroORM** para la gestión de la base de datos PostgreSQL.
+[![CI](https://github.com/lautaro-peralta/tgs-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/lautaro-peralta/tgs-backend/actions/workflows/ci.yml)
 
-Repo general (repositorio padre):
-<https://github.com/lautaro-peralta/GarrSYS>
+REST API of **The Garrison System**, a sales management system themed after
+*Peaky Blinders*: products, stock, sales, distributors, zones, and the bribes
+owed to the authorities of each zone.
 
----
+It is one half of a university project; the [GarrSYS](https://github.com/lautaro-peralta/garrsys)
+repository has the live demo, the architecture and the team.
 
-## ⚡ Inicio Rápido
+**Stack:** Node 22 · TypeScript · Express 5 · MikroORM · PostgreSQL 16 · Zod · Redis (optional)
 
-### Con Infraestructura Docker (Recomendado)
+## Run it
 
-Si estás usando el repositorio principal, la forma más fácil es levantar PostgreSQL y Redis con Docker:
+You need Node 22, pnpm and PostgreSQL 16 on port 5432 (user and password
+`postgres`, database `tpdesarrollo`).
 
 ```bash
-# Desde el repositorio principal (TP-Desarrollo-de-Software)
-cd infra
-docker compose up -d
-
-# Luego, en este repositorio
 pnpm install
-cp .env.example .env.development
-pnpm start:dev
+cp .env.example .env.development   # then set JWT_SECRET
+pnpm start:dev                     # creates the tables on the first run
+pnpm seed                          # optional, in another terminal: sample data
 ```
 
-### Sin Docker
+- API: <http://localhost:3000>
+- Interactive docs (Swagger): <http://localhost:3000/api-docs>
+- Sample login: `thomas.shelby` / `password123`
 
-Si prefieres instalar PostgreSQL y Redis localmente, sigue las instrucciones en la sección [Configuración del Entorno](#configuración-del-entorno) o consulta la documentación completa en [docs](docs/).
+`pnpm seed` empties every table before loading the data. It only connects to
+`localhost`.
 
----
+## Tests
 
-## 📚 Documentación Completa
-
-Para una documentación académica completa y detallada, consulta la carpeta [docs/](docs/):
-
-- **[Índice de Documentación](docs/INDEX.md)** - Punto de entrada a toda la documentación
-- **[Inicio Rápido](docs/01-QUICK-START.md)** - Guía paso a paso para iniciar la aplicación
-- **[Arquitectura](docs/02-ARCHITECTURE.md)** - Estructura del proyecto y patrones de diseño
-- **[Configuración de Entorno](docs/03-ENVIRONMENT-CONFIG.md)** - Variables de entorno explicadas
-- **[Base de Datos](docs/04-DATABASE.md)** - Modelo de datos y entidades
-- **[Autenticación](docs/05-AUTHENTICATION.md)** - Sistema de autenticación con JWT
-- **[API Endpoints](docs/06-API-ENDPOINTS.md)** - Documentación completa de endpoints
-- **[Seguridad](docs/07-SECURITY.md)** - Mejores prácticas de seguridad
-
----
-
-## Estructura del Repositorio
-
-La estructura del proyecto está organizada de la siguiente manera para mantener una separación clara de responsabilidades y facilitar el mantenimiento.
-
-```structure
-TGS-Backend/
-├───.gitignore
-├───package.json
-├───pnpm-lock.yaml
-├───pnpm-workspace.yaml
-├───README.md
-├───tsconfig.json
-├───docs/
-└───src/
-    ├───app.ts
-    ├───server.ts
-    ├───config/
-    ├───modules/
-    └───shared/
+```bash
+pnpm test
 ```
 
-### `src`
+The tests run against a real PostgreSQL database, `tgs_test`, which is created
+and filled on every run. They cover login and roles, product search, stock and
+bribes, including five buyers racing for the last unit. CI runs them on every
+pull request.
 
-El directorio principal que contiene todo el código fuente de la aplicación.
+## How it is organised
 
-- **`app.ts`**: Punto de entrada de la aplicación Express, donde se configuran los middlewares y las rutas principales.
-- **`server.ts`**: Script que inicia el servidor HTTP y lo pone a escuchar en el puerto configurado.
-
-```structure
+```text
 src/
-├───config/
-│   └───env.ts
-├───modules/
-│   ├───admin/
-│   ├───auth/
-│   └───...
-└───shared/
-    ├───db/
-    ├───middleware/
-    └───utils/
+├── app.ts, server.ts   Express app and startup
+├── config/             environment variables, validated with Zod
+├── modules/            one folder per domain: entity, schema, controller, routes
+└── shared/             database, middleware, services (email, cache), utilities
 ```
 
-- **`config/`**: Contiene la configuración de la aplicación, como las variables de entorno.
+Two decisions worth a look in [`sale.controller.ts`](src/modules/sale/sale.controller.ts):
 
-- **`modules/`**: Es el corazón de la aplicación. Cada subdirectorio representa una entidad o módulo de negocio (ej. `client`, `product`, `sale`). Dentro de cada módulo se encuentran:
+- A sale is a single transaction. Each product row is locked before its stock
+  is checked, so two buyers can't take the same unit.
+- When a sale includes illegal products, the bribe goes to the authority of the
+  zone with the fewest bribes, and then to the one with the lowest rank.
 
-  - `*.controller.ts`: Maneja la lógica de las peticiones HTTP (request y response).
-  - `*.entity.ts`: Define la estructura de la entidad para la base de datos con MikroORM.
-  - `*.routes.ts`: Define las rutas (endpoints) específicas del módulo.
-  - `*.schema.ts`: Define los esquemas de validación (usando Zod) para los datos de entrada.
+## Upgrading an existing database
 
-- **`shared/`**: Contiene código reutilizable a través de toda la aplicación.
-  - `db/`: Configuración de la conexión a la base de datos y del ORM.
-  - `middleware/`: Middlewares personalizados (ej. para validación de datos, seguridad, rate limiting).
-  - `services/`: Servicios compartidos (Redis, cache, email).
-  - `utils/`: Funciones de utilidad (ej. logger, manejo de respuestas).
+Databases created before December 2026 store money as integers. Run
+[`scripts/migrate-money-columns.sql`](scripts/migrate-money-columns.sql) once to
+keep the cents.
 
-## Configuración del Entorno
+## Full documentation (in Spanish)
 
-### Variables de Entorno
-
-Crea un archivo `.env.development` en la raíz del proyecto basado en `.env.example`:
-
-```bash
-# Copia el archivo de ejemplo
-cp .env.example .env.development
-```
-
-Luego edita `.env.development` con tus valores. Variables principales:
-
-```env
-# Application
-NODE_ENV=development
-PORT=3000
-
-# Database
-DB_HOST=localhost
-DB_PORT=5432
-DB_USER=postgres
-DB_PASSWORD=postgres
-DB_NAME=tpdesarrollo
-
-# Authentication
-JWT_SECRET=Th1sIsMyN3wSupaDupaS3cureS3cr3ttt
-JWT_EXPIRES_IN=15m
-
-# Logging
-LOG_LEVEL=info
-
-# Security
-ALLOWED_ORIGINS=http://localhost:4200
-TRUST_PROXY=false
-ENABLE_SECURITY_HEADERS=true
-ENABLE_RATE_LIMITING=true
-
-# Redis (Opcional - Deshabilitado por defecto)
-REDIS_ENABLED=false
-REDIS_HOST=localhost
-REDIS_PORT=6379
-REDIS_DB=0
-
-# Email Service (SMTP) - Para verificación de emails
-# Usar Mailtrap para desarrollo
-SMTP_HOST=sandbox.smtp.mailtrap.io
-SMTP_PORT=2525
-SMTP_USER=your-mailtrap-user
-SMTP_PASS=your-mailtrap-password
-SMTP_FROM=noreply@tgs-system.com
-
-# Frontend URL
-FRONTEND_URL=http://localhost:4200
-```
-
-**Nota sobre verificación de emails:**
-
-- El servicio de email es opcional
-- Si no configuras SMTP, la app funciona normalmente
-- Los tokens de verificación se generan pero los emails no se envían
-- Para producción, configura SMTP con credenciales reales
-
-### Modo Demo (Para Evaluación/Testing)
-
-Si necesitas ejecutar el sistema **sin verificación obligatoria de email** (útil para evaluaciones académicas o demos rápidas), tienes dos opciones:
-
-#### Opción 1: Usar el script de demo (Recomendado)
-
-```bash
-pnpm start:demo
-```
-
-Este comando inicia el servidor en modo desarrollo con la verificación de email desactivada.
-
-#### Opción 2: Configurar manualmente en .env
-
-Edita tu archivo `.env.development` y establece:
-
-```env
-EMAIL_VERIFICATION_REQUIRED=false
-```
-
-Luego ejecuta normalmente:
-
-```bash
-pnpm start:dev
-```
-
-**Importante:** En producción, `EMAIL_VERIFICATION_REQUIRED` siempre debe estar en `true` para garantizar la seguridad de las cuentas de usuario.
-
-### Redis (Opcional)
-
-**Redis está deshabilitado por defecto**. La aplicación funciona perfectamente sin Redis utilizando un cache en memoria como respaldo.
-
-Si necesitas habilitar Redis (recomendado para producción):
-
-1. Instala y ejecuta Redis en tu máquina
-2. Establece `REDIS_ENABLED=true` en tu archivo `.env`
-3. Configura los valores de conexión según tu instalación de Redis
-
-**Nota**: Si anteriormente veías errores de conexión a Redis al iniciar el servidor, esto ya está resuelto. El servidor ya no intenta conectarse a Redis cuando está deshabilitado.
+[Index](docs/INDEX.md) · [Quick start](docs/01-QUICK-START.md) ·
+[Architecture](docs/02-ARCHITECTURE.md) · [Environment](docs/03-ENVIRONMENT-CONFIG.md) ·
+[Database](docs/04-DATABASE.md) · [Authentication](docs/05-AUTHENTICATION.md) ·
+[Endpoints](docs/06-API-ENDPOINTS.md) · [Security](docs/07-SECURITY.md)
