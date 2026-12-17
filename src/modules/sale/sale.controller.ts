@@ -225,8 +225,9 @@ export class SaleController {
     const { clientDni, distributorDni, details, person } = validatedData;
 
     // Use authenticated user's DNI as client DNI if not provided
-    const personEntity = user.person?.isInitialized?.() ? user.person : await user.person?.load?.();
-    const effectiveClientDni = clientDni || (personEntity as any)?.dni;
+    // (populate already loaded it; the relation holds the entity itself, not a Ref)
+    const personEntity = user.person as unknown as BasePersonEntity | undefined;
+    const effectiveClientDni = clientDni || personEntity?.dni;
 
     if (!effectiveClientDni) {
       return ResponseUtil.validationError(res, 'Client DNI is required', [
@@ -260,10 +261,10 @@ export class SaleController {
             }
 
             const personData = person || {
-              name: (personEntity as any)?.name,
+              name: personEntity?.name,
               email: user.email,
-              phone: (personEntity as any)?.phone,
-              address: (personEntity as any)?.address,
+              phone: personEntity?.phone,
+              address: personEntity?.address,
             };
 
             basePerson = txEm.create(BasePersonEntity, {
