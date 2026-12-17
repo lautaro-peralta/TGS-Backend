@@ -31,7 +31,7 @@ export class Bribe extends BaseObjectEntity {
    *
    * @type {number}
    */
-  @Property()
+  @Property({ type: 'decimal', precision: 12, scale: 2 })
   totalAmount!: number;
 
   /**
@@ -39,7 +39,7 @@ export class Bribe extends BaseObjectEntity {
    *
    * @type {number}
    */
-  @Property()
+  @Property({ type: 'decimal', precision: 12, scale: 2 })
   paidAmount: number = 0;
 
   /**

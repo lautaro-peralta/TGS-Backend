@@ -79,7 +79,7 @@ export class Sale extends BaseObjectEntity {
    *
    * @type {number}
    */
-  @Property()
+  @Property({ type: 'decimal', precision: 12, scale: 2 })
   saleAmount!: number;
 
   // ──────────────────────────────────────────────────────────────────────────

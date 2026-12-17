@@ -1,7 +1,7 @@
 # Multi-stage Dockerfile for TGS Backend
 
 # Stage 1: Build stage
-FROM node:18-alpine AS builder
+FROM node:22-alpine AS builder
 
 # Set working directory
 WORKDIR /app
@@ -22,7 +22,7 @@ COPY . .
 RUN pnpm build
 
 # Stage 2: Production stage
-FROM node:18-alpine AS production
+FROM node:22-alpine AS production
 
 # Set working directory
 WORKDIR /app
@@ -36,8 +36,9 @@ COPY package.json pnpm-lock.yaml ./
 # Install only production dependencies
 RUN pnpm install --prod --frozen-lockfile
 
-# Copy built application from builder stage
+# Copy built application from builder stage, and the static files it serves
 COPY --from=builder /app/dist ./dist
+COPY public ./public
 
 # Create non-root user for security
 RUN addgroup -g 1001 -S nodejs && \

@@ -12,8 +12,7 @@ import { Client } from './client.entity.js';
 import { User, Role } from '../auth/user/user.entity.js';
 import { BasePersonEntity } from '../../shared/base.person.entity.js';
 import { ResponseUtil } from '../../shared/utils/response.util.js';
-import { searchEntityWithPagination, searchEntityWithPaginationCached } from '../../shared/utils/search.util.js';
-import { CACHE_TTL } from '../../shared/services/cache.service.js';
+import { searchEntityWithPagination } from '../../shared/utils/search.util.js';
 import { validateQueryParams } from '../../shared/middleware/validation.middleware.js';
 import logger from '../../shared/utils/logger.js';
 import { searchClientsSchema } from './client.schema.js';
@@ -48,14 +47,12 @@ export class ClientController {
     const validated = validateQueryParams(req, res, searchClientsSchema);
     if (!validated) return; // Validation failed, response already sent
 
-    return searchEntityWithPaginationCached(req, res, Client, {
+    return searchEntityWithPagination(req, res, Client, {
       entityName: 'client',
       em,
       searchFields: 'name',
       buildFilters: () => ({}),
       orderBy: { name: 'ASC' } as any,
-      useCache: true,
-      cacheTtl: CACHE_TTL.CLIENT_LIST,
     });
   }
 

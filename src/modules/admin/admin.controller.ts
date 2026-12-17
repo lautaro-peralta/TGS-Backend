@@ -11,8 +11,7 @@ import { Admin } from './admin.entity.js';
 import { User, Role } from '../auth/user/user.entity.js';
 import { BasePersonEntity } from '../../shared/base.person.entity.js';
 import { ResponseUtil } from '../../shared/utils/response.util.js';
-import { searchEntityWithPagination, searchEntityWithPaginationCached } from '../../shared/utils/search.util.js';
-import { CACHE_TTL } from '../../shared/services/cache.service.js';
+import { searchEntityWithPagination } from '../../shared/utils/search.util.js';
 import { validateQueryParams } from '../../shared/middleware/validation.middleware.js';
 import logger from '../../shared/utils/logger.js';
 import { searchAdminsSchema } from './admin.schema.js';
@@ -47,7 +46,7 @@ export class AdminController {
     const validated = validateQueryParams(req, res, searchAdminsSchema);
     if (!validated) return;
 
-    return searchEntityWithPaginationCached(req, res, Admin, {
+    return searchEntityWithPagination(req, res, Admin, {
       entityName: 'admin',
       em,
       searchFields: (() => {
@@ -56,8 +55,6 @@ export class AdminController {
       })(),
       buildFilters: () => ({}),
       orderBy: { name: 'ASC' } as any,
-      useCache: true,
-      cacheTtl: CACHE_TTL.AUTHORITY_LIST,
     });
   }
 

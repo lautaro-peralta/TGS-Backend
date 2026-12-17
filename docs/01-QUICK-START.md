@@ -19,7 +19,7 @@ Antes de comenzar, asegúrate de tener instalado lo siguiente en tu sistema:
 
 | Software       | Versión Mínima  | Propósito                        |
 | -------------- | --------------- | -------------------------------- |
-| **Node.js**    | 18.x o superior | Runtime de JavaScript            |
+| **Node.js**    | 22.x o superior | Runtime de JavaScript            |
 | **pnpm**       | 8.x o superior  | Gestor de paquetes (recomendado) |
 | **PostgreSQL** | 16 o superior   | Base de datos relacional         |
 | **Git**        | 2.x o superior  | Control de versiones             |
@@ -36,7 +36,7 @@ Antes de comenzar, asegúrate de tener instalado lo siguiente en tu sistema:
 ```bash
 # Verificar Node.js
 node --version
-# Debe mostrar: v18.x.x o superior
+# Debe mostrar: v22.x.x o superior
 
 # Verificar pnpm (si no está instalado, ver abajo)
 pnpm --version
@@ -292,7 +292,7 @@ pnpm start:demo
 [HH:MM:SS] Found 0 errors. Watching for file changes.
 
 INFO: Database schema synchronized successfully
-INFO: Default admin created: admin@tgs.com / admin123
+INFO: Default admin created: admin@local.dev / admin123
 INFO: Default zones created successfully
 INFO: Email service initialized but not available (missing SMTP credentials)
 INFO: Email verification: DISABLED (demo mode)
@@ -320,17 +320,26 @@ El sistema crea automáticamente en modo desarrollo:
 #### Usuario Administrador por Defecto
 
 ```
-Email: admin@tgs.com
+Email: admin@local.dev
 Password: admin123
 Rol: ADMIN
 ```
 
-#### Zonas por Defecto
+#### Zona por Defecto
 
-- Birmingham
-- London
-- Camden Town
-- Small Heath
+- Central Zone (sede central)
+
+#### Datos de Prueba (opcional)
+
+Con el servidor iniciado al menos una vez (para que existan las tablas):
+
+```bash
+pnpm seed
+```
+
+Carga zonas, productos, ventas, sobornos y 27 usuarios con la contraseña
+`password123`. **Vacía todas las tablas antes de cargar**, y sólo se conecta a
+`localhost`.
 
 ---
 
@@ -368,7 +377,7 @@ curl -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
   -c cookies.txt \
   -d '{
-    "email": "admin@tgs.com",
+    "email": "admin@local.dev",
     "password": "admin123"
   }'
 ```
@@ -382,7 +391,7 @@ curl -X POST http://localhost:3000/api/auth/login \
   "data": {
     "id": "...",
     "username": "admin",
-    "email": "admin@tgs.com",
+    "email": "admin@local.dev",
     "roles": ["ADMIN"],
     "isActive": true
   }

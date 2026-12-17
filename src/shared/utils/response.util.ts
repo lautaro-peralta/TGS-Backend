@@ -5,13 +5,24 @@ import { Response } from 'express';
 import { ValidationErrorDetail } from '../types/common.types.js';
 import { ErrorFormatter } from './error-formatter.util.js';
 import {
+  AppError,
   ValidationError,
   NotFoundError,
   ConflictError,
   ForbiddenError,
-  InternalServerError,
-  BadRequestError
+  InternalServerError
 } from '../errors/custom-errors.js';
+
+/** Error code sent to the client for each HTTP status. */
+const ERROR_CODES: Record<number, string> = {
+  400: 'BAD_REQUEST',
+  401: 'UNAUTHORIZED',
+  403: 'FORBIDDEN',
+  404: 'NOT_FOUND',
+  409: 'CONFLICT',
+  429: 'RATE_LIMIT_EXCEEDED',
+  503: 'SERVICE_UNAVAILABLE',
+};
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -211,7 +222,14 @@ export class ResponseUtil {
     statusCode: number = 400,
     errors?: Array<{ field?: string; message: string; code?: string }>
   ): Response {
-    const appError = new BadRequestError(message, errors, res.req?.requestId);
+    const appError = new AppError(
+      message,
+      statusCode,
+      true,
+      errors,
+      ERROR_CODES[statusCode] ?? (statusCode >= 500 ? 'INTERNAL_SERVER_ERROR' : 'BAD_REQUEST'),
+      res.req?.requestId
+    );
     return ErrorFormatter.formatErrorResponse(appError, res, res.req?.requestId);
   }
 

@@ -6,7 +6,7 @@
  * Este script carga datos de prueba en la base de datos para evaluación.
  *
  * USO:
- *   node scripts/seed-test-data.mjs
+ *   pnpm seed        (o: node scripts/seed-test-data.mjs)
  *
  * REQUISITOS:
  *   - Base de datos PostgreSQL corriendo (docker-compose up -d)
@@ -26,12 +26,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 // Configuración de la base de datos PostgreSQL
+// El host es fijo a propósito: el script vacía todas las tablas antes de cargar
+// los datos, así que nunca tiene que poder apuntar a una base remota.
 const DB_CONFIG = {
   host: 'localhost',
-  port: 5432,
-  user: 'postgres',
-  password: 'postgres',
-  database: 'tpdesarrollo'
+  port: Number(process.env.DB_PORT ?? 5432),
+  user: process.env.DB_USER ?? 'postgres',
+  password: process.env.DB_PASSWORD ?? 'postgres',
+  database: process.env.DB_NAME ?? 'tpdesarrollo'
 };
 
 async function loadTestData() {
@@ -43,13 +45,15 @@ async function loadTestData() {
     console.log('✅ Conectado a PostgreSQL\n');
 
     // Leer el archivo SQL
-    const sqlFilePath = join(__dirname, '../../../infra/init-test-data.sql');
+    const sqlFilePath = join(__dirname, 'seed-test-data.sql');
     console.log(`📄 Leyendo archivo: ${sqlFilePath}`);
     const sqlContent = readFileSync(sqlFilePath, 'utf-8');
 
     // Ejecutar el script SQL
     console.log('🚀 Cargando datos de prueba...\n');
+    await client.query('BEGIN');
     await client.query(sqlContent);
+    await client.query('COMMIT');
 
     console.log('✅ Datos de prueba cargados exitosamente!\n');
 

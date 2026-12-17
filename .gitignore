@@ -28,9 +28,12 @@ dist/
 .history/
 
 ## built vscode extensions
-*.vsixlogs/
+*.vsix
+
+# logs
 
 logs/
+*.log
 
 scripts/test-sendgrid.ts
 

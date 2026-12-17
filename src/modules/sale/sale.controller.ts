@@ -6,8 +6,7 @@ import { SqlEntityManager, Populate } from '@mikro-orm/postgresql';
 import { LockMode } from '@mikro-orm/core';
 import { orm } from '../../shared/db/orm.js';
 import { ResponseUtil } from '../../shared/utils/response.util.js';
-import { searchEntityWithPaginationCached } from '../../shared/utils/search.util.js';
-import { CACHE_TTL } from '../../shared/services/cache.service.js';
+import { searchEntityWithPagination } from '../../shared/utils/search.util.js';
 import { validateQueryParams, validateBusinessRules } from '../../shared/middleware/validation.middleware.js';
 import logger from '../../shared/utils/logger.js';
 import { Sale } from './sale.entity.js';
@@ -79,7 +78,7 @@ export class SaleController {
       }
     }
 
-    return searchEntityWithPaginationCached(req, res, Sale, {
+    return searchEntityWithPagination(req, res, Sale, {
       entityName: 'sale',
       em,
       searchFields: (() => {
@@ -136,8 +135,6 @@ export class SaleController {
       },
       populate: ['distributor', 'distributor.zone', 'client', 'details', 'details.product', 'authority'] as unknown as Populate<Sale, string>,
       orderBy: { saleDate: 'desc' } as any,
-      useCache: true,
-      cacheTtl: CACHE_TTL.SEARCH_RESULTS,
     });
   }
 
@@ -157,11 +154,11 @@ export class SaleController {
     try {
       const knex = em.getKnex();
 
-      // Use Knex to build the query for MySQL
+      // Group in the database instead of loading every sale
       const salesSummary = await knex
         .select(knex.raw('DATE(sale_date) as date'))
         .sum('sale_amount as total')
-        .from('sale')
+        .from('sales')
         .groupBy(knex.raw('DATE(sale_date)'))
         .orderBy('date', 'asc');
 
@@ -228,8 +225,9 @@ export class SaleController {
     const { clientDni, distributorDni, details, person } = validatedData;
 
     // Use authenticated user's DNI as client DNI if not provided
-    const personEntity = user.person?.isInitialized?.() ? user.person : await user.person?.load?.();
-    const effectiveClientDni = clientDni || (personEntity as any)?.dni;
+    // (populate already loaded it; the relation holds the entity itself, not a Ref)
+    const personEntity = user.person as unknown as BasePersonEntity | undefined;
+    const effectiveClientDni = clientDni || personEntity?.dni;
 
     if (!effectiveClientDni) {
       return ResponseUtil.validationError(res, 'Client DNI is required', [
@@ -263,10 +261,10 @@ export class SaleController {
             }
 
             const personData = person || {
-              name: (personEntity as any)?.name,
+              name: personEntity?.name,
               email: user.email,
-              phone: (personEntity as any)?.phone,
-              address: (personEntity as any)?.address,
+              phone: personEntity?.phone,
+              address: personEntity?.address,
             };
 
             basePerson = txEm.create(BasePersonEntity, {
@@ -619,14 +617,12 @@ export class SaleController {
       }
     }
 
-    return searchEntityWithPaginationCached(req, res, Sale, {
+    return searchEntityWithPagination(req, res, Sale, {
       entityName: 'sale',
       em,
       buildFilters: () => filters,
       populate: ['client', 'details', 'details.product', 'authority', 'distributor'] as any,
       orderBy: { saleDate: 'DESC' } as any,
-      useCache: true,
-      cacheTtl: CACHE_TTL.SEARCH_RESULTS,
     });
   }
 

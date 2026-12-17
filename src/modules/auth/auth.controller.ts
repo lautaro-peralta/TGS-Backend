@@ -275,7 +275,7 @@ export class AuthController {
           { email },
           { username: email } // 'email' field can contain username
         ]
-      });
+      }, { populate: ['person'] }); // toDTO() reports the personal data
 
       if (!user || !(await argon2.verify(user.password, password))) {
         return ResponseUtil.unauthorized(res, 'Invalid credentials');
