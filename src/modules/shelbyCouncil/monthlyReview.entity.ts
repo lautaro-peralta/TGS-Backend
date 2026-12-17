@@ -93,7 +93,7 @@ export class MonthlyReview extends BaseObjectEntity {
    *
    * @type {number | undefined}
    */
-  @Property({ nullable: true })
+  @Property({ type: 'decimal', precision: 12, scale: 2, nullable: true })
   totalSalesAmount?: number;
 
   /**
