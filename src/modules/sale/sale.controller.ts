@@ -6,8 +6,7 @@ import { SqlEntityManager, Populate } from '@mikro-orm/postgresql';
 import { LockMode } from '@mikro-orm/core';
 import { orm } from '../../shared/db/orm.js';
 import { ResponseUtil } from '../../shared/utils/response.util.js';
-import { searchEntityWithPaginationCached } from '../../shared/utils/search.util.js';
-import { CACHE_TTL } from '../../shared/services/cache.service.js';
+import { searchEntityWithPagination } from '../../shared/utils/search.util.js';
 import { validateQueryParams, validateBusinessRules } from '../../shared/middleware/validation.middleware.js';
 import logger from '../../shared/utils/logger.js';
 import { Sale } from './sale.entity.js';
@@ -79,7 +78,7 @@ export class SaleController {
       }
     }
 
-    return searchEntityWithPaginationCached(req, res, Sale, {
+    return searchEntityWithPagination(req, res, Sale, {
       entityName: 'sale',
       em,
       searchFields: (() => {
@@ -136,8 +135,6 @@ export class SaleController {
       },
       populate: ['distributor', 'distributor.zone', 'client', 'details', 'details.product', 'authority'] as unknown as Populate<Sale, string>,
       orderBy: { saleDate: 'desc' } as any,
-      useCache: true,
-      cacheTtl: CACHE_TTL.SEARCH_RESULTS,
     });
   }
 
@@ -619,14 +616,12 @@ export class SaleController {
       }
     }
 
-    return searchEntityWithPaginationCached(req, res, Sale, {
+    return searchEntityWithPagination(req, res, Sale, {
       entityName: 'sale',
       em,
       buildFilters: () => filters,
       populate: ['client', 'details', 'details.product', 'authority', 'distributor'] as any,
       orderBy: { saleDate: 'DESC' } as any,
-      useCache: true,
-      cacheTtl: CACHE_TTL.SEARCH_RESULTS,
     });
   }
 

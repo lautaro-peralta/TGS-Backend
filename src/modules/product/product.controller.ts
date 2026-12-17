@@ -17,8 +17,7 @@ import {
 } from './product.schema.js';
 import { ResponseUtil } from '../../shared/utils/response.util.js';
 import { ProductFilters } from '../../shared/types/common.types.js';
-import { searchEntityWithPagination, searchEntityWithPaginationCached } from '../../shared/utils/search.util.js';
-import { CACHE_TTL } from '../../shared/services/cache.service.js';
+import { searchEntityWithPagination } from '../../shared/utils/search.util.js';
 import { validateQueryParams, validateBusinessRules } from '../../shared/middleware/validation.middleware.js';
 import { routeParam } from '../../shared/utils/route-param.util.js';
 
@@ -65,7 +64,7 @@ export class ProductController {
       }
     }
 
-    return searchEntityWithPaginationCached(req, res, Product, {
+    return searchEntityWithPagination(req, res, Product, {
       entityName: 'product',
       em,
       searchFields: validated.by === 'legal' ? undefined : 'description',
@@ -85,16 +84,9 @@ export class ProductController {
           if (max !== undefined) filters.price.$lte = max;
         }
 
-        // Filter by description
-        if (by === 'description' && q) {
-          filters.description = `%${q}%`;
-        }
-
         return filters;
       },
       orderBy: { description: 'ASC' } as any,
-      useCache: true,
-      cacheTtl: CACHE_TTL.PRODUCT_LIST,
     });
   }
 
