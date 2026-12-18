@@ -8,8 +8,10 @@ import { Request, Response } from 'express';
 // ============================================================================
 import { orm } from '../../shared/db/orm.js';
 import { Product } from './product.entity.js';
+import { DistributorProduct } from './distributor-product.entity.js';
 import { Detail } from '../sale/detail.entity.js';
 import { Distributor } from '../distributor/distributor.entity.js';
+import { User, Role } from '../auth/user/user.entity.js';
 import {
   createProductSchema,
   updateProductSchema,
@@ -158,7 +160,7 @@ export class ProductController {
       // ──────────────────────────────────────────────────────────────────────
       em.clear();
       const savedProduct = await em.findOne(Product, { id: product.id }, {
-        populate: ['distributors', 'distributors.zone']
+        populate: ['distributors', 'distributors.zone', 'offers']
       });
 
       if (!savedProduct) {
@@ -214,7 +216,7 @@ export class ProductController {
       em,
       buildFilters: () => ({}),
       orderBy: { description: 'ASC' } as any,
-      populate: ['distributors', 'distributors.zone'] as any,
+      populate: ['distributors', 'distributors.zone', 'offers'] as any,
     });
   }
 
@@ -320,6 +322,47 @@ export class ProductController {
       } else {
         return ResponseUtil.internalError(res, 'Error updating product', err);
       }
+    }
+  }
+
+  /**
+   * Sets the price a distributor charges for a product, without touching the
+   * price of the others. Distributors can only change their own.
+   *
+   * @param {Request} req - The Express request object.
+   * @param {Response} res - The Express response object.
+   * @returns {Promise<Response>} A promise that resolves to the response.
+   */
+  async setDistributorPrice(req: Request, res: Response) {
+    const em = orm.em.fork();
+
+    try {
+      const id = Number(routeParam(req.params.id));
+      const dni = routeParam(req.params.dni).trim();
+
+      const { id: userId, roles } = (req as any).user;
+      if (!roles.includes(Role.ADMIN)) {
+        const user = await em.findOneOrFail(User, { id: userId });
+        const own = await em.findOne(Distributor, { email: user.email });
+        if (own?.dni !== dni) {
+          return ResponseUtil.forbidden(res, 'Distributors can only change their own prices');
+        }
+      }
+
+      const offer = await em.findOne(DistributorProduct, { product: id, distributor: { dni } });
+      if (!offer) {
+        return ResponseUtil.notFound(res, 'Product of this distributor', id);
+      }
+
+      offer.price = req.body.price;
+      await em.flush();
+
+      const product = await em.findOneOrFail(Product, { id }, {
+        populate: ['distributors', 'distributors.zone', 'offers'],
+      });
+      return ResponseUtil.updated(res, 'Distributor price updated successfully', product.toDTO());
+    } catch (err) {
+      return ResponseUtil.internalError(res, 'Error updating distributor price', err);
     }
   }
 
