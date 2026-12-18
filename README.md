@@ -64,6 +64,9 @@ Databases created before December 2026 store money as integers. Run
 [`scripts/migrate-money-columns.sql`](scripts/migrate-money-columns.sql) once to
 keep the cents.
 
+[`scripts/add-distributor-price.sql`](scripts/add-distributor-price.sql) adds the price
+per distributor. Run it before deploying the code that uses it.
+
 ## Full documentation (in Spanish)
 
 [Index](docs/INDEX.md) · [Quick start](docs/01-QUICK-START.md) ·
