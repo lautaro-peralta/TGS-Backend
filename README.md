@@ -9,6 +9,8 @@ owed to the authorities of each zone.
 It is one half of a university project; the [GarrSYS](https://github.com/lautaro-peralta/garrsys)
 repository has the live demo, the architecture and the team.
 
+The API runs on Render's free plan, and a cron job pings it so it doesn't go to sleep.
+
 **Stack:** Node 22 · TypeScript · Express 5 · MikroORM · PostgreSQL 16 · Zod · Redis (optional)
 
 ## Run it
